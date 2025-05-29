@@ -38,6 +38,7 @@ def create_content_filter_agent(schema_text: str) -> Agent:
         - Keep factual content: names, lists, specific claims, data points
         - Condense but don't lose meaning
         - If unsure, include it - the synthesis stage will handle final decisions
+        - Keep it already taylored to the target schema
         """
 
     return Agent(
