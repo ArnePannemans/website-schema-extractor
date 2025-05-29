@@ -2,11 +2,12 @@
 
 from fastapi import APIRouter
 
-from .endpoints import crawl
+from .endpoints import crawl, page
 
 router = APIRouter()
 
 router.include_router(crawl.router, tags=["crawl"])
+router.include_router(page.router, tags=["page"])
 
 
 @router.get("/", tags=["status"])

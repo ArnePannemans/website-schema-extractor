@@ -9,3 +9,6 @@ tldextract
 lxml
 h2
 selectolax
+markdownify
+readability-lxml
+lxml-html-clean
