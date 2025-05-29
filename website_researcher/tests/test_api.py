@@ -6,7 +6,6 @@ import json
 
 import requests
 
-# Job Positions Schema (existing)
 JOB_POSITIONS_SCHEMA = {
     "title": "JobPositions",
     "type": "object",
@@ -41,7 +40,6 @@ JOB_POSITIONS_SCHEMA = {
     },
 }
 
-# AI Agent Blog Posts Schema (new)
 AI_AGENT_BLOGS_SCHEMA = {
     "title": "AIAgentBlogPosts",
     "type": "object",
@@ -94,11 +92,9 @@ def run_research_test(url: str, schema: dict, api_base: str = "http://localhost:
 
 if __name__ == "__main__":
     # Test 1: Job positions
-    # print("🧪 TEST 1: Job Positions")
-    # print("=" * 50)
-    # run_research_test(url="https://www.ml6.eu/", schema=JOB_POSITIONS_SCHEMA)
-
-    # print("\n" + "=" * 80 + "\n")
+    print("🧪 TEST 1: Job Positions")
+    print("=" * 50)
+    run_research_test(url="https://www.ml6.eu/", schema=JOB_POSITIONS_SCHEMA)
 
     # Test 2: AI Agent Blog Posts
     print("🧪 TEST 2: AI Agent Blog Posts")
