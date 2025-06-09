@@ -41,7 +41,7 @@ export const UrlInput = ({ urls, onUrlsChange }: UrlInputProps) => {
             <div className="flex-1">
               <Input
                 type="url"
-                placeholder="https://example.com/jobs"
+                placeholder="https://example.com"
                 value={url}
                 onChange={(e) => updateUrl(index, e.target.value)}
                 className="text-base"

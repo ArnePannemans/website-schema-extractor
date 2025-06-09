@@ -239,10 +239,10 @@ const Index = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-2">
-            Web Schema Extractor
+            Web Report Builder
           </h1>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Extract structured data from any website by creating a template and defining the data fields you want to capture.
+            Automatically collect information from any website by defining what data you need
           </p>
         </div>
 
@@ -263,16 +263,6 @@ const Index = () => {
 
           {/* Extract Button */}
           <div className="flex justify-center pt-4 space-x-4">
-            <Button
-              onClick={handleTestExtraction}
-              disabled={!schema || isLoading}
-              variant="outline"
-              className="px-6 py-3 text-base font-semibold rounded-lg shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
-              size="lg"
-            >
-              {isLoading ? 'Testing...' : 'Test with Mock Data'}
-            </Button>
-
             <Button
               onClick={handleExtraction}
               disabled={!canExtract || isLoading}

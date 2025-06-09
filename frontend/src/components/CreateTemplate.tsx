@@ -3,7 +3,7 @@ import { FieldRow } from './FieldRow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Plus, ChevronDown, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -26,13 +26,13 @@ export const CreateTemplate = ({
 
   // Update list key name when report type changes
   useEffect(() => {
-    if (reportConfig.type === 'list') {
+    if (reportConfig.type === 'list' && !reportConfig.listKeyName) {
       onReportConfigChange({
         ...reportConfig,
         listKeyName: 'schema_objects'
       });
     }
-  }, [reportConfig.type]);
+  }, [reportConfig.type, reportConfig.listKeyName, onReportConfigChange]);
 
   const addField = () => {
     const newField: Field = {
@@ -64,49 +64,101 @@ export const CreateTemplate = ({
     });
   };
 
+  const fieldsSectionTitle = 'Item Definition';
+
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm">
-      <div className="flex items-center gap-3 mb-4">
+    <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
+      <div className="flex items-center gap-3 mb-6">
         <div className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-semibold text-xs">
           2
         </div>
         <h2 className="text-lg font-semibold text-gray-900">Create Report Template</h2>
       </div>
 
-      <div className="space-y-4">
-        {/* Report Name at the top */}
-        <div>
-          <Label htmlFor="report-name" className="text-sm font-medium text-gray-700 mb-1 block">
-            Report Name
-          </Label>
-          <Input
-            id="report-name"
-            placeholder=""
-            value={dataModel.name}
-            onChange={(e) => onDataModelChange({ ...dataModel, name: e.target.value })}
-          />
+      <div className="space-y-6">
+        {/* Template Information Section */}
+        <div className="bg-gray-50 rounded-lg p-4 space-y-4">
+          <h3 className="text-sm font-medium text-gray-900 mb-3">Template Information</h3>
+
+          <div>
+            <Label htmlFor="report-name" className="text-sm font-medium text-gray-700 mb-1 block">
+              Report Name
+            </Label>
+            <Input
+              id="report-name"
+              placeholder="Enter a name for your report template"
+              value={dataModel.name}
+              onChange={(e) => onDataModelChange({ ...dataModel, name: e.target.value })}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="report-description" className="text-sm font-medium text-gray-700 mb-1 block">
+              Description
+            </Label>
+            <Input
+              id="report-description"
+              placeholder="Describe what this report should capture"
+              value={reportConfig.description || ''}
+              onChange={(e) => onReportConfigChange({ ...reportConfig, description: e.target.value })}
+            />
+          </div>
+
+          <div>
+            <Label className="text-sm font-medium text-gray-700 mb-2 block">What are you extracting?</Label>
+            <ToggleGroup
+              type="single"
+              value={reportConfig.type}
+              onValueChange={(value: 'single' | 'list') => {
+                if (value) { // Prevent deselection
+                  onReportConfigChange({
+                    ...reportConfig,
+                    type: value,
+                    listKeyName: value === 'single' ? undefined : 'schema_objects'
+                  });
+                }
+              }}
+              className="grid grid-cols-2"
+            >
+              <ToggleGroupItem value="single" aria-label="Select single item" className="flex-col items-start h-auto p-3 data-[state=on]:bg-blue-50 data-[state=on]:border-blue-300 border">
+                <p className="font-semibold text-sm">Single Item</p>
+                <p className="font-normal text-xs text-gray-500 text-left">Company analysis, product page, etc.</p>
+              </ToggleGroupItem>
+              <ToggleGroupItem value="list" aria-label="Select multiple items" className="flex-col items-start h-auto p-3 data-[state=on]:bg-blue-50 data-[state=on]:border-blue-300 border">
+                <p className="font-semibold text-sm">Multiple Items</p>
+                <p className="font-normal text-xs text-gray-500 text-left">All job postings, a list of products, etc.</p>
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
         </div>
 
-        {/* Report Description */}
-        <div>
-          <Label htmlFor="report-description" className="text-sm font-medium text-gray-700 mb-1 block">
-            Description
-          </Label>
-          <Input
-            id="report-description"
-            placeholder="Describe what this report should capture"
-            value={reportConfig.description || ''}
-            onChange={(e) => onReportConfigChange({ ...reportConfig, description: e.target.value })}
-          />
-        </div>
+        {/* Dynamic Fields Section */}
+        <div className="bg-white border border-gray-200 rounded-lg p-4">
+          <div className="mb-4">
+            <h3 className="text-sm font-medium text-gray-900">{fieldsSectionTitle}</h3>
+          </div>
 
-        {/* Fields Section */}
-        <div>
-          <Label className="text-sm font-medium text-gray-700 mb-2 block">
-            Fields
-          </Label>
+          {/* Column Headers */}
+          <div className="grid grid-cols-12 gap-2 mb-2 pb-2 border-b border-gray-100">
+            <div className="col-span-3">
+              <Label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                Field Name
+              </Label>
+            </div>
+            <div className="col-span-3">
+              <Label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                Type
+              </Label>
+            </div>
+            <div className="col-span-5">
+              <Label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                Description
+              </Label>
+            </div>
+            <div className="col-span-1"></div>
+          </div>
 
-          <div className="space-y-2 mb-3">
+          <div className="space-y-3 mb-4">
             {dataModel.fields.map((field) => (
               <FieldRow
                 key={field.id}
@@ -117,39 +169,17 @@ export const CreateTemplate = ({
             ))}
           </div>
 
-          <Button
-            onClick={addField}
-            variant="outline"
-            size="sm"
-            className="border-dashed border-gray-300 text-gray-500 hover:border-blue-400 hover:text-blue-600 w-8 h-8 p-0"
-          >
-            <Plus size={14} />
-          </Button>
-        </div>
-
-        {/* Type Selection */}
-        <div>
-          <Label htmlFor="template-type" className="text-sm font-medium text-gray-700 mb-2 block">
-            Type
-          </Label>
-          <Select
-            value={reportConfig.type}
-            onValueChange={(value: 'single' | 'list') => {
-              onReportConfigChange({
-                ...reportConfig,
-                type: value,
-                listKeyName: value === 'single' ? undefined : reportConfig.listKeyName
-              });
-            }}
-          >
-            <SelectTrigger id="template-type" className="text-sm max-w-xs">
-              <SelectValue placeholder="Select type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="single">Single object</SelectItem>
-              <SelectItem value="list">List of objects</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="border-t border-gray-100 pt-3">
+            <Button
+              onClick={addField}
+              variant="outline"
+              size="sm"
+              className="border-dashed border-gray-300 text-gray-600 hover:border-blue-400 hover:text-blue-600 text-sm"
+            >
+              <Plus size={14} className="mr-1" />
+              Add Field
+            </Button>
+          </div>
         </div>
 
         {/* JSON Schema Preview Toggle */}
