@@ -145,19 +145,37 @@ const Index = () => {
     setIsLoading(true);
     setCompanyResults({});
 
-    // Initialize all companies as loading
+    // Initialize all companies as pending
     const initialResults: CompanyResultsCollection = {};
     validUrls.forEach(url => {
       initialResults[url] = {
         url,
-        status: 'loading'
+        status: 'pending'
       };
     });
     setCompanyResults(initialResults);
 
     try {
-      // Extract data for all URLs in parallel
-      await Promise.all(validUrls.map(url => extractDataForUrl(url)));
+      // Extract data for all URLs sequentially
+      for (let i = 0; i < validUrls.length; i++) {
+        const url = validUrls[i];
+
+        // Set current URL to loading
+        setCompanyResults(prev => ({
+          ...prev,
+          [url]: {
+            ...prev[url],
+            status: 'loading'
+          }
+        }));
+
+        await extractDataForUrl(url);
+
+        // Small delay between requests to be gentle on the backend
+        if (i < validUrls.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
 
       toast({
         title: "Extraction Complete",

@@ -16,7 +16,7 @@ class WorkflowConfig:
 class ModelConfig:
     """Configuration for LLMs powering the Agents"""
 
-    DISCOVERY_MODEL: Final[str] = "gpt-4.1-mini"
+    DISCOVERY_MODEL: Final[str] = "gpt-4.1"
     FILTER_MODEL: Final[str] = "gpt-4.1-mini"
     SYNTHESIS_MODEL: Final[str] = "gpt-4.1"
     SYNTHESIS_MAX_TOKENS: Final[int] = 32768
