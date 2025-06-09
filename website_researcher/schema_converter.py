@@ -2,10 +2,35 @@
 Clean, modular JSON Schema to Pydantic converter
 """
 
+import re
 from enum import Enum
 from typing import Any, Dict, List, Type
 
 from pydantic import BaseModel, Field, create_model
+
+
+def sanitize_name_for_openai(name: str) -> str:
+    """
+    Sanitize a name to meet OpenAI's requirements: ^[a-zA-Z0-9_-]+$
+    """
+    if not name:
+        return "DynamicModel"
+
+    # Replace spaces and other characters with underscores
+    sanitized = re.sub(r"[^a-zA-Z0-9_-]", "_", name)
+
+    # Ensure it starts with a letter
+    if not sanitized[0].isalpha():
+        sanitized = f"Model_{sanitized}"
+
+    # Remove consecutive underscores
+    sanitized = re.sub(r"_+", "_", sanitized)
+
+    # Remove trailing underscores
+    sanitized = sanitized.strip("_")
+
+    print(f"DEBUG: Sanitized name '{name}' -> '{sanitized}'")
+    return sanitized
 
 
 class SchemaConverter:
@@ -26,11 +51,17 @@ class SchemaConverter:
 
     def convert(self, schema_dict: Dict[str, Any]) -> Type[BaseModel]:
         """Main entry point - converts JSON Schema to Pydantic model."""
+        print(f"DEBUG: Converting schema: {schema_dict}")
+
         if not self._is_valid_schema(schema_dict):
             raise ValueError("Invalid JSON Schema provided")
 
         title = schema_dict.get("title", "DynamicModel")
-        return self._process_object(schema_dict, title)
+        sanitized_title = sanitize_name_for_openai(title)
+
+        print(f"DEBUG: Original title: '{title}', sanitized: '{sanitized_title}'")
+
+        return self._process_object(schema_dict, sanitized_title)
 
     def _is_valid_schema(self, schema: Dict[str, Any]) -> bool:
         """Basic schema validation."""
@@ -62,9 +93,8 @@ class SchemaConverter:
 
         # Handle enums first
         if field_def.get("enum"):
-            return self._create_enum(
-                field_def["enum"], f"{parent_model}_{field_name}_Enum"
-            )
+            enum_name = sanitize_name_for_openai(f"{parent_model}_{field_name}_Enum")
+            return self._create_enum(field_def["enum"], enum_name)
 
         # Handle arrays
         if field_type == "array":
@@ -72,7 +102,7 @@ class SchemaConverter:
 
         # Handle nested objects
         if field_type == "object":
-            nested_model_name = f"{parent_model}_{field_name}"
+            nested_model_name = sanitize_name_for_openai(f"{parent_model}_{field_name}")
             return self._process_object(field_def, nested_model_name)
 
         # Handle primitives
@@ -91,7 +121,9 @@ class SchemaConverter:
 
         # Array of objects
         if items_type == "object":
-            item_model_name = f"{parent_model}_{field_name}_Item"
+            item_model_name = sanitize_name_for_openai(
+                f"{parent_model}_{field_name}_Item"
+            )
             item_model = self._process_object(items_def, item_model_name)
             return List[item_model]
 

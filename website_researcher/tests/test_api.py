@@ -2,6 +2,7 @@
 Test script for Website Research API - Multiple Examples
 """
 
+import argparse
 import json
 
 import requests
@@ -91,12 +92,26 @@ def run_research_test(url: str, schema: dict, api_base: str = "http://localhost:
 
 
 if __name__ == "__main__":
-    # Test 1: Job positions
-    print("🧪 TEST 1: Job Positions")
-    print("=" * 50)
-    run_research_test(url="https://www.ml6.eu/", schema=JOB_POSITIONS_SCHEMA)
+    parser = argparse.ArgumentParser(description="Run website research tests")
+    parser.add_argument(
+        "--test",
+        choices=["jobs", "blogs"],
+        default="jobs",
+        help="Test to run (jobs=Job Positions, blogs=AI Agent Blog Posts)",
+    )
+    parser.add_argument(
+        "--url",
+        default="https://www.ml6.eu/",
+        help="URL to analyze (default: https://www.ml6.eu/)",
+    )
 
-    # Test 2: AI Agent Blog Posts
-    print("🧪 TEST 2: AI Agent Blog Posts")
-    print("=" * 50)
-    run_research_test(url="https://www.ml6.eu/", schema=AI_AGENT_BLOGS_SCHEMA)
+    args = parser.parse_args()
+
+    if args.test == "jobs":
+        print("🧪 TEST: Job Positions")
+        print("=" * 50)
+        run_research_test(url=args.url, schema=JOB_POSITIONS_SCHEMA)
+    else:
+        print("🧪 TEST: AI Agent Blog Posts")
+        print("=" * 50)
+        run_research_test(url=args.url, schema=AI_AGENT_BLOGS_SCHEMA)
