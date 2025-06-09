@@ -52,7 +52,7 @@ export interface ExtractionResult {
 
 export interface CompanyResult {
   url: string;
-  status: 'loading' | 'success' | 'error';
+  status: 'pending' | 'loading' | 'success' | 'error';
   data?: ExtractionResult;
   error?: string;
   reportType?: string;

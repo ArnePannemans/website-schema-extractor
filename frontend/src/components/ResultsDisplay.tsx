@@ -159,6 +159,8 @@ const CompanyCard = ({ url, result, isOpen, onToggle }: CompanyCardProps) => {
 
   const getStatusIcon = () => {
     switch (result.status) {
+      case 'pending':
+        return <div className="h-2 w-2 bg-gray-400 rounded-full" />;
       case 'loading':
         return <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />;
       case 'success':
@@ -172,6 +174,8 @@ const CompanyCard = ({ url, result, isOpen, onToggle }: CompanyCardProps) => {
 
   const getStatusText = () => {
     switch (result.status) {
+      case 'pending':
+        return 'Waiting in queue...';
       case 'loading':
         return 'Extracting data...';
       case 'success':

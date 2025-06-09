@@ -75,7 +75,7 @@ def _extract_links(url: str) -> List[str]:
     same_domain_links = [
         _normalize_url(link)
         for link in absolute_links
-        if _http_pattern.match(link) and _same_registered_domain(url, link)
+        # if _http_pattern.match(link) and _same_registered_domain(url, link)
     ]
 
     return same_domain_links
