@@ -44,18 +44,6 @@ def _normalize_url(url: str) -> str:
     return clean.rstrip("/")
 
 
-def _same_registered_domain(url1: str, url2: str) -> bool:
-    """
-    Check if URLs belong to same organization.
-
-    True for: example.com ↔ blog.example.com
-    False for: example.com ↔ other.com
-    """
-    dom1 = _domain_extractor(url1).registered_domain
-    dom2 = _domain_extractor(url2).registered_domain
-    return dom1 and dom1 == dom2
-
-
 def _extract_links(url: str) -> List[str]:
     """
     Find all same-domain HTTP(S) links on a page.
@@ -73,9 +61,7 @@ def _extract_links(url: str) -> List[str]:
     # Convert to absolute URLs and filter
     absolute_links = [urljoin(url, href) for href in raw_links if href]
     same_domain_links = [
-        _normalize_url(link)
-        for link in absolute_links
-        # if _http_pattern.match(link) and _same_registered_domain(url, link)
+        _normalize_url(link) for link in absolute_links if _http_pattern.match(link)
     ]
 
     return same_domain_links
