@@ -3,21 +3,17 @@ Test script for the SchemaConverter module
 Tests the JSON Schema to Pydantic conversion functionality
 """
 
-import json
 import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).parent.parent))
 
-from schema_converter import SchemaConverter, json_schema_to_pydantic
+from schema_converter import SchemaConverter, json_to_pydantic
 
 
-def test_simple_schema():
-    """Test basic string fields"""
-    print("🧪 Test 1: Simple Schema with String Fields")
-
-    schema = {
-        "title": "SimpleCompany",
+def test_single_item_json():
+    json = {
+        "title": "CompanyInfo",  # name of the pydantic model
         "type": "object",
         "properties": {
             "name": {"type": "string", "description": "Company name"},
@@ -27,32 +23,22 @@ def test_simple_schema():
     }
 
     try:
-        model_class = json_schema_to_pydantic(schema)
-        print(f"✅ Created model: {model_class.__name__}")
+        CompantInfo = json_to_pydantic(json)
+        print(f"Created Pydantic Model: {CompantInfo.__name__}")
 
-        # Test creating an instance
-        instance = model_class(
-            name="TechCorp", industry="Technology", location="San Francisco"
-        )
-        print(f"✅ Created instance: {instance}")
+        instance = CompantInfo(name="ML6", industry="Technology", location="Ghent")
 
-        # Test the generated schema
-        generated_schema = model_class.model_json_schema()
-        print("📋 Generated Schema:")
-        print(json.dumps(generated_schema, indent=2))
+        assert instance.name == "ML6"
+        assert instance.industry == "Technology"
+        assert instance.location == "Ghent"
 
-    except Exception as e:
-        print(f"❌ Test failed: {e}")
-
-    print("-" * 60)
+    except Exception:
+        raise Exception("❌ Test single item schema failed")
 
 
-def test_job_positions_schema():
-    """Test the complex job positions schema"""
-    print("🧪 Test 2: Complex Job Positions Schema")
-
-    schema = {
-        "title": "JobPositions",
+def test_multi_item_json():
+    json = {
+        "title": "JobPositions",  # name of the pydantic model
         "type": "object",
         "properties": {
             "positions": {
@@ -83,63 +69,57 @@ def test_job_positions_schema():
     }
 
     try:
-        model_class = json_schema_to_pydantic(schema)
-        print(f"✅ Created model: {model_class.__name__}")
+        JobPositions = json_to_pydantic(json)
+        print(f"Created model: {JobPositions.__name__}")
 
-        # Test the generated schema
-        generated_schema = model_class.model_json_schema()
-        print("📋 Generated Schema Keys:", list(generated_schema.keys()))
+        instance = JobPositions(
+            positions=[
+                {
+                    "name": "Senior Data Scientist",
+                    "description": "Lead data science projects and mentor junior team members",
+                    "requirements": [
+                        "5+ years experience in data science",
+                        "Python and SQL proficiency",
+                        "Machine learning expertise",
+                        "Leadership experience",
+                    ],
+                    "seniority": "senior",
+                },
+                {
+                    "name": "Frontend Developer",
+                    "description": "Build and maintain user-facing web applications",
+                    "requirements": [
+                        "React/Vue.js experience",
+                        "TypeScript knowledge",
+                        "CSS and HTML skills",
+                        "2+ years experience",
+                    ],
+                    "seniority": "mid",
+                },
+                {
+                    "name": "Junior DevOps Engineer",
+                    "description": "Support infrastructure and deployment processes",
+                    "requirements": [
+                        "Basic AWS/Azure knowledge",
+                        "Docker familiarity",
+                        "CI/CD understanding",
+                        "Willingness to learn",
+                    ],
+                    "seniority": "entry",
+                },
+            ]
+        )
 
-        # Check if it has the expected structure
-        if "$defs" in generated_schema:
-            print("✅ Schema uses $defs for nested models (good!)")
+        assert len(instance.positions) == 3
+        assert instance.positions[0].name == "Senior Data Scientist"
+        assert instance.positions[0].seniority.value == "senior"
+        assert instance.positions[1].name == "Frontend Developer"
+        assert instance.positions[1].seniority.value == "mid"
+        assert instance.positions[2].name == "Junior DevOps Engineer"
+        assert instance.positions[2].seniority.value == "entry"
 
-        print("✅ Schema valid structure")
-
-    except Exception as e:
-        print(f"❌ Test failed: {e}")
-
-    print("-" * 60)
-
-
-def test_enum_schema():
-    """Test schema with enums"""
-    print("🧪 Test 3: Schema with Enums")
-
-    schema = {
-        "title": "ProductRating",
-        "type": "object",
-        "properties": {
-            "product_name": {"type": "string", "description": "Product name"},
-            "rating": {
-                "type": "string",
-                "enum": ["poor", "fair", "good", "excellent"],
-                "description": "Product rating",
-            },
-            "score": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5,
-                "description": "Numeric score",
-            },
-        },
-    }
-
-    try:
-        model_class = json_schema_to_pydantic(schema)
-        print(f"✅ Created model: {model_class.__name__}")
-
-        # Test creating an instance
-        instance = model_class(product_name="Widget", rating="excellent", score=5)
-        print(f"✅ Created instance: {instance}")
-
-        # Test the enum
-        print(f"✅ Rating enum value: {instance.rating}")
-
-    except Exception as e:
-        print(f"❌ Test failed: {e}")
-
-    print("-" * 60)
+    except Exception:
+        raise Exception("❌ Test multi item schema failed")
 
 
 def test_error_handling():
@@ -155,7 +135,7 @@ def test_error_handling():
 
     for i, schema in enumerate(invalid_schemas, 1):
         try:
-            model_class = json_schema_to_pydantic(schema)
+            model_class = json_to_pydantic(schema)
             print(f"⚠️  Schema {i} should have failed but didn't")
         except ValueError as e:
             print(f"✅ Schema {i} correctly failed: {e}")
@@ -195,10 +175,9 @@ if __name__ == "__main__":
     print("🚀 Testing Schema Converter")
     print("=" * 60)
 
-    test_simple_schema()
-    test_job_positions_schema()
-    test_enum_schema()
+    test_single_item_json()
+    test_multi_item_json()
     test_error_handling()
-    test_converter_class()
+    # test_converter_class()
 
     print("🏁 Schema Converter Tests Complete")

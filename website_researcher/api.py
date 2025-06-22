@@ -6,7 +6,7 @@ from typing import Any, Dict
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from schema_converter import json_schema_to_pydantic
+from schema_converter import json_to_pydantic
 from workflow import WebsiteResearchWorkflow
 
 app = FastAPI(title="Website Research API", version="0.1.0")
@@ -128,7 +128,7 @@ async def research_website(request: ResearchRequest):
         print(f"DEBUG: Received request with report_type: {request.report_type}")
         print(f"DEBUG: Schema definition: {request.schema_definition}")
 
-        target_schema = json_schema_to_pydantic(request.schema_definition)
+        target_schema = json_to_pydantic(request.schema_definition)
         print(f"DEBUG: Generated Pydantic schema: {target_schema}")
         print(f"DEBUG: Schema model name: {target_schema.__name__}")
         print(f"DEBUG: Schema JSON schema: {target_schema.model_json_schema()}")

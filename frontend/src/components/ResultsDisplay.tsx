@@ -1,293 +1,314 @@
 import { useState } from 'react';
 import { CompanyResultsCollection, ExtractionResult } from '@/types/schema';
-import { ChevronDown, ChevronRight, Globe, AlertCircle, Loader2 } from 'lucide-react';
-import * as Collapsible from '@radix-ui/react-collapsible';
+import { Globe, AlertCircle, Loader2, Download, Table as TableIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import * as XLSX from 'xlsx';
 
 interface ResultsDisplayProps {
   companyResults: CompanyResultsCollection;
   isLoading: boolean;
 }
 
-interface FieldDisplayProps {
-  label: string;
-  value: any;
+interface TableRow {
+  website: string;
+  [key: string]: any;
 }
 
-interface ResultItemProps {
-  item: any;
-  index: number;
-  isOpen: boolean;
-  onToggle: () => void;
-}
+// Helper function to flatten nested objects for table display
+const flattenObject = (obj: any, prefix = ''): any => {
+  const flattened: any = {};
 
-interface ResultSectionProps {
-  title: string;
-  items: any[];
-}
+  for (const key in obj) {
+    if (obj.hasOwnProperty(key)) {
+      const value = obj[key];
+      const newKey = prefix ? `${prefix}.${key}` : key;
 
-interface CompanyCardProps {
-  url: string;
-  result: any;
-  isOpen: boolean;
-  onToggle: () => void;
-}
+      if (Array.isArray(value)) {
+        // Format arrays with dashes and line breaks for better readability
+        flattened[newKey] = value.map(item => `- ${item}`).join('\n');
+      } else if (typeof value === 'object' && value !== null) {
+        Object.assign(flattened, flattenObject(value, newKey));
+      } else {
+        flattened[newKey] = value;
+      }
+    }
+  }
 
-// Component to render individual fields with proper typing
-const FieldDisplay = ({ label, value }: FieldDisplayProps) => {
-  if (Array.isArray(value)) {
+  return flattened;
+};
+
+// Convert results to table format
+const prepareTableData = (companyResults: CompanyResultsCollection): TableRow[] => {
+  const tableData: TableRow[] = [];
+
+  Object.entries(companyResults).forEach(([url, result]) => {
+    if (result.status === 'success' && result.data) {
+      if (result.reportType === 'list') {
+        // Handle list results - create one row per item
+        Object.entries(result.data).forEach(([listKey, items]) => {
+          if (Array.isArray(items)) {
+            items.forEach((item) => {
+              const flatItem = flattenObject(item);
+              tableData.push({
+                website: url, // Keep for export but hide from view
+                ...flatItem
+              });
+            });
+          }
+        });
+      } else {
+        // Handle single object results
+        const flatData = flattenObject(result.data);
+        tableData.push({
+          website: url, // Keep for export but hide from view
+          ...flatData
+        });
+      }
+    }
+  });
+
+  return tableData;
+};
+
+// Get all unique columns from the data (excluding internal columns from view)
+const getTableColumns = (data: TableRow[], forExport: boolean = false): string[] => {
+  const columns = new Set<string>();
+  data.forEach(row => {
+    Object.keys(row).forEach(key => columns.add(key));
+  });
+
+  const allColumns = Array.from(columns).sort();
+
+  if (forExport) {
+    // Include all columns for export
+    return allColumns;
+  } else {
+    // Hide internal columns from view
+    return allColumns.filter(col => col !== 'website');
+  }
+};
+
+// Export to Excel function
+const exportToExcel = (data: TableRow[], filename: string = 'extraction-results') => {
+  if (data.length === 0) {
+    alert('No data to export');
+    return;
+  }
+
+  const worksheet = XLSX.utils.json_to_sheet(data);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Results');
+
+  // Auto-size columns
+  const colWidths = getTableColumns(data, true).map(col => {
+    const maxLength = Math.max(
+      col.length,
+      ...data.map(row => String(row[col] || '').length)
+    );
+    return { wch: Math.min(Math.max(maxLength, 10), 50) };
+  });
+  worksheet['!cols'] = colWidths;
+
+  XLSX.writeFile(workbook, `${filename}.xlsx`);
+};
+
+// Table View Component - one table per website with all states
+const TableView = ({ companyResults }: { companyResults: CompanyResultsCollection }) => {
+  const [expandedRawData, setExpandedRawData] = useState<Set<string>>(new Set());
+
+  const toggleRawData = (url: string) => {
+    const newExpanded = new Set(expandedRawData);
+    if (newExpanded.has(url)) {
+      newExpanded.delete(url);
+    } else {
+      newExpanded.add(url);
+    }
+    setExpandedRawData(newExpanded);
+  };
+
+  const companies = Object.entries(companyResults);
+
+  if (companies.length === 0) {
     return (
-      <div className="mb-3">
-        <span className="font-medium text-gray-700 text-sm block mb-1">
-          {label}:
-        </span>
-        <ul className="list-disc list-inside ml-2 space-y-1">
-          {value.map((item, index) => (
-            <li key={index} className="text-gray-900 text-sm">
-              {String(item)}
-            </li>
-          ))}
-        </ul>
+      <div className="bg-gray-50 rounded-md p-8 border border-gray-200 text-center">
+        <TableIcon className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+        <p className="text-gray-500 text-sm">No data available</p>
       </div>
     );
   }
 
   return (
-    <div className="mb-3">
-      <span className="font-medium text-gray-700 text-sm">
-        {label}:
-      </span>
-      <span className="text-gray-900 text-sm ml-2">
-        {String(value)}
-      </span>
-    </div>
-  );
-};
+    <div className="space-y-6">
+      {companies.map(([url, result]) => {
+        // Handle loading and error states
+        if (result.status === 'loading') {
+          return (
+            <div key={url} className="border border-blue-200 rounded-lg bg-blue-50 p-4">
+              <div className="flex items-center gap-3">
+                <Loader2 className="h-4 w-4 text-blue-600 animate-spin" />
+                <Globe className="h-4 w-4 text-gray-500" />
+                <span className="font-medium text-gray-900 text-sm">{url}</span>
+                <span className="text-blue-600 text-xs">Extracting data...</span>
+              </div>
+            </div>
+          );
+        }
 
-// Collapsible item component for individual data items
-const ResultItem = ({ item, index, isOpen, onToggle }: ResultItemProps) => {
-  const getItemTitle = () => {
-    if (item.name) return item.name;
-    if (item.title) return item.title;
-    return `Item ${index + 1}`;
-  };
+        if (result.status === 'error') {
+          return (
+            <div key={url} className="border border-red-200 rounded-lg bg-red-50 p-4">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="h-4 w-4 text-red-600" />
+                <Globe className="h-4 w-4 text-gray-500" />
+                <span className="font-medium text-gray-900 text-sm">{url}</span>
+                <span className="text-red-600 text-xs">{result.error || 'Extraction failed'}</span>
+              </div>
+            </div>
+          );
+        }
 
-  return (
-    <Collapsible.Root open={isOpen} onOpenChange={onToggle}>
-      <div className="border border-gray-200 rounded-lg overflow-hidden mb-2">
-        <Collapsible.Trigger asChild>
-          <button className="w-full px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors duration-150 flex items-center justify-between text-left">
-            <h6 className="font-medium text-gray-900 text-sm">
-              {getItemTitle()}
-            </h6>
-            {isOpen ? (
-              <ChevronDown className="h-4 w-4 text-gray-500" />
-            ) : (
-              <ChevronRight className="h-4 w-4 text-gray-500" />
-            )}
-          </button>
-        </Collapsible.Trigger>
+        if (result.status === 'pending') {
+          return (
+            <div key={url} className="border border-gray-200 rounded-lg bg-gray-50 p-4">
+              <div className="flex items-center gap-3">
+                <div className="h-2 w-2 bg-gray-400 rounded-full" />
+                <Globe className="h-4 w-4 text-gray-500" />
+                <span className="font-medium text-gray-900 text-sm">{url}</span>
+                <span className="text-gray-500 text-xs">Waiting in queue...</span>
+              </div>
+            </div>
+          );
+        }
 
-        <Collapsible.Content className="data-[state=open]:animate-slideDown data-[state=closed]:animate-slideUp overflow-hidden">
-          <div className="p-4 bg-white">
-            {Object.entries(item).map(([fieldKey, fieldValue]) => (
-              <FieldDisplay
-                key={fieldKey}
-                label={fieldKey}
-                value={fieldValue}
-              />
-            ))}
-          </div>
-        </Collapsible.Content>
-      </div>
-    </Collapsible.Root>
-  );
-};
+        // Handle successful extractions
+        if (result.status !== 'success' || !result.data) return null;
+        // Prepare data for this specific website
+        const websiteData: TableRow[] = [];
 
-// Section component for list results within a company
-const ResultSection = ({ title, items }: ResultSectionProps) => {
-  const [openItems, setOpenItems] = useState<Set<number>>(new Set([0]));
+        if (result.reportType === 'list') {
+          // Handle list results
+          Object.entries(result.data).forEach(([listKey, items]) => {
+            if (Array.isArray(items)) {
+              items.forEach((item) => {
+                const flatItem = flattenObject(item);
+                websiteData.push(flatItem);
+              });
+            }
+          });
+        } else {
+          // Handle single object results
+          const flatData = flattenObject(result.data);
+          websiteData.push(flatData);
+        }
 
-  const toggleItem = (index: number) => {
-    const newOpenItems = new Set(openItems);
-    if (newOpenItems.has(index)) {
-      newOpenItems.delete(index);
-    } else {
-      newOpenItems.add(index);
-    }
-    setOpenItems(newOpenItems);
-  };
+        if (websiteData.length === 0) return null;
 
-  return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden mb-4">
-      <div className="bg-gray-50 px-4 py-3 border-b border-gray-200">
-        <h5 className="font-medium text-gray-900 text-sm">
-          {title} ({items.length} items)
-        </h5>
-      </div>
+                const columns = getTableColumns(websiteData, false);
 
-      <div className="p-4">
-        {items.length === 0 ? (
-          <p className="text-gray-500 text-sm">No items found</p>
-        ) : (
-          <div className="space-y-2">
-            {items.map((item, index) => (
-              <ResultItem
-                key={index}
-                item={item}
-                index={index}
-                isOpen={openItems.has(index)}
-                onToggle={() => toggleItem(index)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
+        // Smart column sizing based on content type and length
+        const getColumnWidth = (column: string, data: TableRow[]) => {
+          const maxContentLength = Math.max(
+            column.length,
+            ...data.map(row => String(row[column] || '').length)
+          );
 
-// Company card component - each URL gets its own expandable card
-const CompanyCard = ({ url, result, isOpen, onToggle }: CompanyCardProps) => {
-  const getDisplayUrl = (url: string) => {
-    try {
-      const urlObj = new URL(url);
-      return urlObj.hostname;
-    } catch {
-      return url;
-    }
-  };
+          // Categorize columns by likely content type
+          if (column.toLowerCase().includes('id') || column.toLowerCase().includes('index')) {
+            return '80px'; // Very narrow for IDs
+          } else if (column.toLowerCase().includes('name') || column.toLowerCase().includes('title')) {
+            return '200px'; // Medium for names/titles
+          } else if (column.toLowerCase().includes('description') || maxContentLength > 100) {
+            return 'auto'; // Flexible for long text
+          } else if (maxContentLength < 20) {
+            return '120px'; // Narrow for short content
+          } else {
+            return '180px'; // Default medium width
+          }
+        };
 
-  const getStatusIcon = () => {
-    switch (result.status) {
-      case 'pending':
-        return <div className="h-2 w-2 bg-gray-400 rounded-full" />;
-      case 'loading':
-        return <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />;
-      case 'success':
-        return <div className="h-2 w-2 bg-green-500 rounded-full" />;
-      case 'error':
-        return <AlertCircle className="h-4 w-4 text-red-500" />;
-      default:
-        return null;
-    }
-  };
-
-  const getStatusText = () => {
-    switch (result.status) {
-      case 'pending':
-        return 'Waiting in queue...';
-      case 'loading':
-        return 'Extracting data...';
-      case 'success':
-        return 'Data extracted successfully';
-      case 'error':
-        return result.error || 'Failed to extract data';
-      default:
-        return 'Pending';
-    }
-  };
-
-  return (
-    <Collapsible.Root open={isOpen} onOpenChange={onToggle}>
-      <div className="border border-gray-200 rounded-lg overflow-hidden mb-4">
-        {/* Company header - always visible */}
-        <Collapsible.Trigger asChild>
-          <button className="w-full px-6 py-4 bg-white hover:bg-gray-50 transition-colors duration-150 flex items-center justify-between text-left border-b border-gray-100">
-            <div className="flex items-center gap-3">
-              <Globe className="h-5 w-5 text-gray-400" />
-              <div>
-                <h4 className="font-medium text-gray-900">
-                  {getDisplayUrl(url)}
-                </h4>
-                <div className="flex items-center gap-2 mt-1">
-                  {getStatusIcon()}
-                  <span className="text-sm text-gray-500">
-                    {getStatusText()}
+        return (
+          <div key={url} className="border border-gray-200 rounded-lg overflow-hidden">
+            {/* Website Header */}
+            <div className="bg-gray-50 px-4 py-3 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Globe className="h-4 w-4 text-gray-500" />
+                  <h4 className="font-medium text-gray-900 text-sm">{url}</h4>
+                  <span className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded">
+                    {websiteData.length} {websiteData.length === 1 ? 'item' : 'items'}
                   </span>
                 </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => toggleRawData(url)}
+                  className="text-xs h-auto py-1 px-2 text-gray-500 hover:text-gray-700"
+                >
+                  {expandedRawData.has(url) ? '📋 Hide Raw Data' : '🔍 View Raw Data'}
+                </Button>
               </div>
             </div>
-            {result.status === 'success' && (
-              <div className="flex items-center gap-2">
-                {isOpen ? (
-                  <ChevronDown className="h-5 w-5 text-gray-500" />
-                ) : (
-                  <ChevronRight className="h-5 w-5 text-gray-500" />
-                )}
+
+            {/* Data Table */}
+            <div className="overflow-x-auto">
+              <Table className="w-full min-w-max">
+                <TableHeader>
+                  <TableRow>
+                    {columns.map(column => (
+                      <TableHead
+                        key={column}
+                        className="font-semibold px-3 py-2"
+                        style={{
+                          width: getColumnWidth(column, websiteData),
+                          minWidth: '100px'
+                        }}
+                      >
+                        <div className="truncate" title={column.charAt(0).toUpperCase() + column.slice(1).replace(/([A-Z])/g, ' $1')}>
+                          {column.charAt(0).toUpperCase() + column.slice(1).replace(/([A-Z])/g, ' $1')}
+                        </div>
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {websiteData.map((row, index) => (
+                    <TableRow key={index}>
+                      {columns.map(column => (
+                        <TableCell key={column} className="px-3 py-2 align-top" style={{ maxWidth: '300px' }}>
+                          <div className="whitespace-pre-line break-words text-sm" title={String(row[column] || '')}>
+                            {row[column] || '-'}
+                          </div>
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Raw Data Section */}
+            {expandedRawData.has(url) && (
+              <div className="border-t border-gray-200 bg-gray-50 p-4">
+                <h5 className="text-xs font-medium text-gray-700 mb-2">Raw Extracted Data:</h5>
+                <pre className="text-xs text-gray-600 overflow-auto bg-white p-3 rounded border max-h-64">
+                  {JSON.stringify(result.data, null, 2)}
+                </pre>
               </div>
             )}
-          </button>
-        </Collapsible.Trigger>
-
-        {/* Expandable content - only for successful extractions */}
-        {result.status === 'success' && result.data && (
-          <Collapsible.Content className="data-[state=open]:animate-slideDown data-[state=closed]:animate-slideUp overflow-hidden">
-            <div className="p-6 bg-gray-50">
-              {result.reportType === 'list' ? (
-                // Handle list-based results
-                <div className="space-y-4">
-                  {Object.entries(result.data).map(([key, items]) => {
-                    if (!Array.isArray(items)) {
-                      return (
-                        <div key={key} className="bg-red-50 border border-red-200 rounded-md p-4">
-                          <p className="text-red-800 text-sm">
-                            Expected array for {key}, but got: {typeof items}
-                          </p>
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <ResultSection
-                        key={key}
-                        title={key}
-                        items={items}
-                      />
-                    );
-                  })}
-                </div>
-              ) : (
-                // Handle single object result
-                <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
-                  <div className="bg-gray-50 px-4 py-3 border-b border-gray-200">
-                    <h5 className="font-medium text-gray-900 text-sm">
-                      Extracted Data
-                    </h5>
-                  </div>
-
-                  <div className="p-4">
-                    {Object.entries(result.data).map(([fieldKey, fieldValue]) => (
-                      <FieldDisplay
-                        key={fieldKey}
-                        label={fieldKey}
-                        value={fieldValue}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </Collapsible.Content>
-        )}
-      </div>
-    </Collapsible.Root>
+          </div>
+        );
+      })}
+    </div>
   );
 };
 
+
+
 export const ResultsDisplay = ({ companyResults, isLoading }: ResultsDisplayProps) => {
-  const [openCompanies, setOpenCompanies] = useState<Set<string>>(new Set());
-
-  const toggleCompany = (url: string) => {
-    const newOpenCompanies = new Set(openCompanies);
-    if (newOpenCompanies.has(url)) {
-      newOpenCompanies.delete(url);
-    } else {
-      newOpenCompanies.add(url);
-    }
-    setOpenCompanies(newOpenCompanies);
-  };
-
   const companies = Object.entries(companyResults);
+  const tableData = prepareTableData(companyResults);
+  const hasData = tableData.length > 0;
 
   if (companies.length === 0 && !isLoading) {
     return (
@@ -304,19 +325,22 @@ export const ResultsDisplay = ({ companyResults, isLoading }: ResultsDisplayProp
 
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-gray-900 mb-6">Extraction Results</h3>
-
-      <div className="space-y-4">
-        {companies.map(([url, result]) => (
-          <CompanyCard
-            key={url}
-            url={url}
-            result={result}
-            isOpen={openCompanies.has(url)}
-            onToggle={() => toggleCompany(url)}
-          />
-        ))}
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-lg font-semibold text-gray-900">Extraction Results</h3>
+        {hasData && (
+          <Button
+            onClick={() => exportToExcel(tableData, 'website-extraction-results')}
+            variant="outline"
+            size="sm"
+            className="flex items-center gap-2"
+          >
+            <Download className="h-4 w-4" />
+            Export to Excel
+          </Button>
+        )}
       </div>
+
+                  <TableView companyResults={companyResults} />
     </div>
   );
 };

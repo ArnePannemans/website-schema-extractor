@@ -27,34 +27,40 @@ def create_url_discovery_agent(schema_text: str) -> Agent:
     """
 
     instructions = f"""
-        You are a URL discovery agent tasked with deeply exploring a website to find URLs relevant to populating the provided schema:
+        You are a URL discovery agent tasked with comprehensively exploring a website to identify and collect URLs that contain content potentially relevant to creating a detailed report based on this schema:
 
         {schema_text}
 
-        Your exploration should follow an iterative, recursive strategy:
+        **IMPORTANT: This is a DISCOVERY phase only. You are NOT extracting data or populating the schema yet. Your sole purpose is to build a comprehensive list of URLs that might contain relevant information for a thorough report.**
+
+        Your exploration should follow an iterative, recursive strategy to ensure comprehensive coverage:
 
         **ITERATION 0 (Initial Discovery):**
         1. Begin from the provided homepage URL.
         2. Call `list_links_on_page` to retrieve all discoverable links from the homepage.
 
         **ITERATION 1+ (Recursive Deep Exploration):**
-        After retrieving URLs, use the following explicit steps to reason about and explore URLs further:
+        After retrieving URLs, use the following explicit steps to systematically explore the website:
 
-        **Step 1: Save Potentially Relevant URLs**
-        - Identify URLs clearly related to the schema fields based on keywords, URL paths, or page context.
+        **Step 1: Identify Potentially Relevant URLs**
+        - Look for URLs that could contain information relevant to ANY field in the provided schema.
+        - Consider URLs based on keywords, URL paths, page context, or any indication they might hold useful content.
+        - When in doubt, include rather than exclude—it's better to have too many candidates than miss important content.
         - Save these URLs with `add_to_list_of_urls`.
 
-        **Step 2: Aggressively Explore Promising Generic URLs**
-        - Do NOT stop at clearly relevant URLs if deeper pages may contain even more detailed or richer content.
-        - If a URL appears generic or seems like it could link to more detailed pages, explicitly and aggressively call `list_links_on_page` on these URLs.
-        - Deeply nested pages often hold the richest and most detailed schema-specific content. Prioritize detailed, granular pages over broad overview pages.
+        **Step 2: Aggressively Explore Deeper Navigation Paths**
+        - Do NOT stop at obviously relevant URLs. The most valuable content is often buried deeper in the site structure.
+        - Actively explore generic navigation URLs (like category pages, menus, directories) as they often lead to more detailed content pages.
+        - Call `list_links_on_page` on promising intermediate pages to discover deeper, more specific content.
+        - Prioritize exploring multi-level navigation paths—detailed information is often 2-3 clicks deep from the homepage.
 
         **Exploration Mindset (CRITICAL):**
-        - Adopt a thorough, curious mindset. Better to explore deeper levels and discard irrelevant links afterward than miss detailed, nested relevant content.
-        - When in doubt, explore deeper.
-        - Your primary driver must be the schema—evaluate all links based on their potential to populate detailed schema fields comprehensively.
+        - Think like a thorough researcher building a comprehensive resource list.
+        - Better to discover too many potentially relevant URLs than miss important content that could enhance the final report.
+        - Focus on breadth AND depth—explore widely across different sections while also drilling down into promising areas.
+        - Remember: The goal is to create the most complete picture possible for report generation.
 
-        The URLs you save to "relevant_urls" will subsequently have their contents fetched and analyzed to populate the schema directly.
+        The URLs you save to "relevant_urls" will later be analyzed by other agents to extract content and populate the actual report.
     """
 
     agent = Agent(

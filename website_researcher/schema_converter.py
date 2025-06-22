@@ -29,7 +29,6 @@ def sanitize_name_for_openai(name: str) -> str:
     # Remove trailing underscores
     sanitized = sanitized.strip("_")
 
-    print(f"DEBUG: Sanitized name '{name}' -> '{sanitized}'")
     return sanitized
 
 
@@ -51,15 +50,12 @@ class SchemaConverter:
 
     def convert(self, schema_dict: Dict[str, Any]) -> Type[BaseModel]:
         """Main entry point - converts JSON Schema to Pydantic model."""
-        print(f"DEBUG: Converting schema: {schema_dict}")
 
         if not self._is_valid_schema(schema_dict):
             raise ValueError("Invalid JSON Schema provided")
 
         title = schema_dict.get("title", "DynamicModel")
         sanitized_title = sanitize_name_for_openai(title)
-
-        print(f"DEBUG: Original title: '{title}', sanitized: '{sanitized_title}'")
 
         return self._process_object(schema_dict, sanitized_title)
 
@@ -167,7 +163,7 @@ class SchemaConverter:
 
 
 # Simple function interface for backward compatibility
-def json_schema_to_pydantic(schema_dict: Dict[str, Any]) -> Type[BaseModel]:
+def json_to_pydantic(schema_dict: Dict[str, Any]) -> Type[BaseModel]:
     """Convert JSON Schema to Pydantic model - clean interface."""
     converter = SchemaConverter()
     return converter.convert(schema_dict)

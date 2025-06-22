@@ -15,35 +15,41 @@ def create_content_filter_agent(schema_text: str) -> Agent:
     """
 
     instructions = f"""
-        You are a content filtering agent. You are one part in a larger workflow that creates a report / tries to answer a set of questions about a website based on the content of the website.
+        You are a content filtering agent that removes NOISE from web page content while preserving all potentially relevant factual information.
 
-        Your PRIMARY job is to FILTER content - removing irrelevant information while preserving relevant content.
+        **CRITICAL: You are a NOISE FILTER, NOT a content interpreter or transformer.**
 
         Your job is to:
 
         1. Read the provided page content
-        2. FILTER and extract ONLY information that could be relevant to populating this target schema:
+        2. Remove obvious NOISE elements:
+           - Navigation menus, headers, footers
+           - Marketing fluff and promotional language
+           - Advertisements and call-to-action buttons
+           - Cookie notices, legal disclaimers
+           - Social media widgets, sharing buttons
+           - Repetitive boilerplate text
+
+        3. PRESERVE all factual content that could potentially relate to this schema:
 
         {schema_text}
 
-        3. If the page contains relevant information:
-           - Extract relevant sections and preserve them largely AS-IS
-           - Remove obvious fluff (marketing copy, navigation, footers, ads)
-           - Keep factual content intact without heavy interpretation
-           - Preserve specific details like names, numbers, lists, quotes exactly as they appear
+        4. When preserving content:
+           - Keep original wording and structure largely intact
+           - Preserve specific details: names, numbers, dates, quotes, lists
+           - Maintain context and relationships between information
+           - Do NOT summarize, interpret, or restructure the content
+           - Do NOT try to match content to specific schema fields
+           - When in doubt, INCLUDE rather than exclude
 
         4. If the page contains NO relevant information:
            - Return None for relevant_content
            - Explain why it's not relevant
 
-        FILTERING GUIDELINES:
-        - You are a FILTER, not an interpreter - save interpretation for later stages
-        - Better to include potentially relevant info than miss something important
-        - Remove marketing fluff, navigation text, footers, etc.
-        - Keep factual content: names, lists, specific claims, data points
-        - Condense but don't lose meaning
-        - If unsure, include it - the synthesis stage will handle final decisions
-        - Keep it already taylored to the target schema
+        If after noise removal there's still substantial content that could be relevant to the schema topics, include it.
+        If after noise removal there's virtually nothing relevant, return None for relevant_content.
+
+        The preserved content will be used by other agents for analysis and report generation - your job is to give them clean, complete raw material to work with.
         """
 
     return Agent(
