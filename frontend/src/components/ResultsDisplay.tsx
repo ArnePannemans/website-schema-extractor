@@ -44,27 +44,19 @@ const prepareTableData = (companyResults: CompanyResultsCollection): TableRow[] 
 
   Object.entries(companyResults).forEach(([url, result]) => {
     if (result.status === 'success' && result.data) {
-      if (result.reportType === 'list') {
-        // Handle list results - create one row per item
-        Object.entries(result.data).forEach(([listKey, items]) => {
-          if (Array.isArray(items)) {
-            items.forEach((item) => {
-              const flatItem = flattenObject(item);
-              tableData.push({
-                website: url, // Keep for export but hide from view
-                ...flatItem
-              });
+      // ALL results are now processed as if they are lists.
+      // For 'single' type, the list will just contain one item.
+      Object.entries(result.data).forEach(([listKey, items]) => {
+        if (Array.isArray(items)) {
+          items.forEach((item) => {
+            const flatItem = flattenObject(item);
+            tableData.push({
+              website: url,
+              ...flatItem
             });
-          }
-        });
-      } else {
-        // Handle single object results
-        const flatData = flattenObject(result.data);
-        tableData.push({
-          website: url, // Keep for export but hide from view
-          ...flatData
-        });
-      }
+          });
+        }
+      });
     }
   });
 
@@ -186,25 +178,19 @@ const TableView = ({ companyResults }: { companyResults: CompanyResultsCollectio
         // Prepare data for this specific website
         const websiteData: TableRow[] = [];
 
-        if (result.reportType === 'list') {
-          // Handle list results
-          Object.entries(result.data).forEach(([listKey, items]) => {
-            if (Array.isArray(items)) {
-              items.forEach((item) => {
-                const flatItem = flattenObject(item);
-                websiteData.push(flatItem);
-              });
-            }
-          });
-        } else {
-          // Handle single object results
-          const flatData = flattenObject(result.data);
-          websiteData.push(flatData);
-        }
+        // ALL results are now processed as if they are lists.
+        Object.entries(result.data).forEach(([listKey, items]) => {
+          if (Array.isArray(items)) {
+            items.forEach((item) => {
+              const flatItem = flattenObject(item);
+              websiteData.push(flatItem);
+            });
+          }
+        });
 
         if (websiteData.length === 0) return null;
 
-                const columns = getTableColumns(websiteData, false);
+        const columns = getTableColumns(websiteData, false);
 
         // Smart column sizing based on content type and length
         const getColumnWidth = (column: string, data: TableRow[]) => {
@@ -303,8 +289,6 @@ const TableView = ({ companyResults }: { companyResults: CompanyResultsCollectio
   );
 };
 
-
-
 export const ResultsDisplay = ({ companyResults, isLoading }: ResultsDisplayProps) => {
   const companies = Object.entries(companyResults);
   const tableData = prepareTableData(companyResults);
@@ -340,7 +324,7 @@ export const ResultsDisplay = ({ companyResults, isLoading }: ResultsDisplayProp
         )}
       </div>
 
-                  <TableView companyResults={companyResults} />
+      <TableView companyResults={companyResults} />
     </div>
   );
 };

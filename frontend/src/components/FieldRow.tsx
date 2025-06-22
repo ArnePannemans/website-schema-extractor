@@ -13,13 +13,18 @@ interface FieldRowProps {
 export const FieldRow = ({ field, onUpdate, onDelete }: FieldRowProps) => {
   const fieldTypes = ['Text', 'Number', 'List of Text', 'List of Numbers'] as const;
 
+  // Sanitize field name by replacing spaces with underscores and removing special characters
+  const sanitizeFieldName = (name: string): string => {
+    return name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+  };
+
   return (
     <div className="grid grid-cols-12 gap-2 items-center p-2 rounded-md hover:bg-gray-50 transition-colors">
       <div className="col-span-3">
         <Input
-          placeholder="field name"
+          placeholder="field_name"
           value={field.name}
-          onChange={(e) => onUpdate({ ...field, name: e.target.value })}
+          onChange={(e) => onUpdate({ ...field, name: sanitizeFieldName(e.target.value) })}
           className="text-sm h-9"
         />
       </div>

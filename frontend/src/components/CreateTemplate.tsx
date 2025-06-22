@@ -24,6 +24,11 @@ export const CreateTemplate = ({
 }: CreateTemplateProps) => {
   const [showJsonPreview, setShowJsonPreview] = useState(false);
 
+  // Sanitize name by replacing spaces with underscores and removing special characters
+  const sanitizeName = (name: string): string => {
+    return name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
+  };
+
   // Update list key name when report type changes
   useEffect(() => {
     if (reportConfig.type === 'list' && !reportConfig.listKeyName) {
@@ -86,9 +91,9 @@ export const CreateTemplate = ({
             </Label>
             <Input
               id="report-name"
-              placeholder="Enter a name for your report template"
+              placeholder="report_name"
               value={dataModel.name}
-              onChange={(e) => onDataModelChange({ ...dataModel, name: e.target.value })}
+              onChange={(e) => onDataModelChange({ ...dataModel, name: sanitizeName(e.target.value) })}
             />
           </div>
 

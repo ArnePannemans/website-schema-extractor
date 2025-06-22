@@ -1,74 +1,60 @@
-import { DataModel, ReportConfig, SchemaDefinition, Field } from '@/types/schema';
+import { DataModel, ReportConfig, Field } from '@/types/schema';
 
-export const generateJsonSchema = (dataModel: DataModel, reportConfig: ReportConfig): SchemaDefinition => {
-  const fieldProperties: { [key: string]: any } = {};
+// UI-friendly types to JSON Schema types
+function mapFieldTypeToJsonSchema(fieldType: Field['type']) {
+  switch (fieldType) {
+    case 'Text':
+      return { type: 'string' };
+    case 'Number':
+      return { type: 'number' };
+    case 'List of Text':
+      return { type: 'array', items: { type: 'string' } };
+    case 'List of Numbers':
+      return { type: 'array', items: { type: 'number' } };
+    default:
+      return { type: 'string' }; // Default fallback
+  }
+}
 
-  dataModel.fields.forEach((field: Field) => {
-    const property: any = {};
+export function generateJsonSchema(dataModel: DataModel, reportConfig: ReportConfig) {
+  const properties: { [key: string]: any } = {};
+  const requiredFields: string[] = [];
 
-    switch (field.type) {
-      case 'Text':
-        property.type = 'string';
-        break;
-      case 'Number':
-        property.type = 'integer';
-        break;
-      case 'List of Text':
-        property.type = 'array';
-        property.items = { type: 'string' };
-        break;
-      case 'List of Numbers':
-        property.type = 'array';
-        property.items = { type: 'integer' };
-        break;
+  dataModel.fields.forEach(field => {
+    if (field.name) {
+      const schemaType = mapFieldTypeToJsonSchema(field.type);
+      properties[field.name] = {
+        ...schemaType,
+        description: field.description || `Description for ${field.name}`
+      };
+      requiredFields.push(field.name);
     }
-
-    if (field.description) {
-      property.description = field.description;
-    }
-
-    fieldProperties[field.name] = property;
   });
 
-  // Generate schema based on report type
+  const listKey = reportConfig.listKeyName || 'items';
+
+  const arrayDefinition: { [key: string]: any } = {
+    type: 'array',
+    description: `A list of ${dataModel.name} objects.`,
+    items: {
+      type: 'object',
+      properties: properties,
+      required: requiredFields
+    }
+  };
+
+  // If it's a single item report, instruct the model to return a list with at most one item.
   if (reportConfig.type === 'single') {
-    // For single item, the properties are at the root level
-    const schema: any = {
-      title: dataModel.name,
-      type: 'object',
-      properties: fieldProperties
-    };
-
-    // Add description to the root object if provided
-    if (reportConfig.description) {
-      schema.description = reportConfig.description;
-    }
-
-    return schema;
-  } else {
-    // For list, wrap properties in an array under the specified key
-    const listKey = reportConfig.listKeyName || 'schema_objects';
-    const listProperty: any = {
-      type: 'array'
-    };
-
-    // Add description to the list property if provided (before items for proper order)
-    if (reportConfig.description) {
-      listProperty.description = reportConfig.description;
-    }
-
-    // Add items definition
-    listProperty.items = {
-      type: 'object',
-      properties: fieldProperties
-    };
-
-    return {
-      title: dataModel.name,
-      type: 'object',
-      properties: {
-        [listKey]: listProperty
-      }
-    };
+    arrayDefinition.maxItems = 1;
   }
-};
+
+  return {
+    title: dataModel.name || 'User-defined Report',
+    description: reportConfig.description || `A list of ${dataModel.name} objects.`,
+    type: 'object',
+    properties: {
+      [listKey]: arrayDefinition
+    },
+    required: [listKey]
+  };
+}
