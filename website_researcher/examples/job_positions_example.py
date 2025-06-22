@@ -52,7 +52,7 @@ class JobPositions(BaseModel):
 def main():
     """Run the job positions research workflow."""
     workflow = WebsiteResearchWorkflow(
-        target_schema=JobPositions, session_id="website-research-job-positions"
+        pydantic_model=JobPositions, session_id="website-research-job-positions"
     )
 
     result = workflow.run_workflow("https://www.ml6.eu/")

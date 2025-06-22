@@ -14,7 +14,6 @@ from config import ModelConfig, WorkflowConfig
 from models.content_extraction import PageContentExtraction
 from pydantic import BaseModel
 from tools import get_page_content
-from utils import schema_to_llm_friendly_format
 
 
 class WebsiteResearchWorkflow(Workflow):
@@ -29,26 +28,22 @@ class WebsiteResearchWorkflow(Workflow):
 
     description: str = "Automated website research"
 
-    def __init__(self, target_schema: Type[BaseModel], **kwargs):
+    def __init__(self, pydantic_model: Type[BaseModel], schema_prompt: str, **kwargs):
         super().__init__(**kwargs)
 
         # Configuration objects
         self.workflow_config = WorkflowConfig()
         self.model_config = ModelConfig()
 
-        # Target schema for report structure
-        self.target_schema = target_schema
-        self.llm_friendly_schema = schema_to_llm_friendly_format(
-            target_schema.model_json_schema()
-        )
+        # Pydantic model and its text representation for prompts
+        self.pydantic_model = pydantic_model
+        self.schema_prompt = schema_prompt
 
         # Workflow agents
-        self.url_discovery_agent = create_url_discovery_agent(self.llm_friendly_schema)
-        self.content_filter_agent = create_content_filter_agent(
-            self.llm_friendly_schema
-        )
+        self.url_discovery_agent = create_url_discovery_agent(self.schema_prompt)
+        self.content_filter_agent = create_content_filter_agent(self.schema_prompt)
         self.report_synthesis_agent = create_synthesis_agent(
-            self.target_schema, self.llm_friendly_schema
+            self.pydantic_model, self.schema_prompt
         )
 
     def _extract_and_analyze_page_content(

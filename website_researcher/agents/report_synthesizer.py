@@ -8,13 +8,15 @@ from models.content_extraction import PageContentExtraction
 from pydantic import BaseModel
 
 
-def create_synthesis_agent(target_schema: Type[BaseModel], schema_text: str) -> Agent:
+def create_synthesis_agent(
+    pydantic_model: Type[BaseModel], schema_prompt: str
+) -> Agent:
     """
     Creates a synthesis agent that combines all page extractions into the final report.
 
     Args:
-        target_schema: The Pydantic model that defines the final report structure
-        schema_text: Human-readable version of the schema
+        pydantic_model: The Pydantic model that defines the final report structure
+        schema_prompt: LLM-friendly version of the schema
 
     Returns:
         Agent configured for content synthesis
@@ -26,7 +28,7 @@ def create_synthesis_agent(target_schema: Type[BaseModel], schema_text: str) -> 
     Your job is now is to analyze all the extracted content from multiple web pages and synthesize it into a comprehensive, structured report following a fixed structure.
 
     TARGET SCHEMA TO POPULATE:
-    {schema_text}
+    {schema_prompt}
 
     INPUT FORMAT:
     To populate the schema, you will receive a JSON dump of page extractions, where each extraction contains:
@@ -43,7 +45,7 @@ def create_synthesis_agent(target_schema: Type[BaseModel], schema_text: str) -> 
             max_tokens=ModelConfig.SYNTHESIS_MAX_TOKENS,
         ),
         instructions=instructions,
-        response_model=target_schema,
+        response_model=pydantic_model,
         debug_mode=True,
     )
 

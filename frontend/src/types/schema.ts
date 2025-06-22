@@ -17,33 +17,13 @@ export interface ReportConfig {
   description?: string;
 }
 
-export interface SchemaDefinition {
-  title: string;
-  type: string;
-  description?: string;
-  properties: {
-    [key: string]: {
-      type: string;
-      description?: string;
-      items?: {
-        type: string;
-        properties?: {
-          [key: string]: {
-            type: string;
-            description?: string;
-            items?: {
-              type: string;
-            };
-          };
-        };
-      };
-    };
-  };
-}
+// A generic type for a JSON Schema document.
+export type SchemaDefinition = Record<string, any>;
 
 export interface ExtractionRequest {
   url: string;
   schema_definition: SchemaDefinition;
+  report_type: 'single' | 'list';
 }
 
 export interface ExtractionResult {

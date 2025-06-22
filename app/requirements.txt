@@ -12,3 +12,6 @@ selectolax
 markdownify
 readability-lxml
 lxml-html-clean
+python-dotenv
+rich
+json-schema-to-pydantic
