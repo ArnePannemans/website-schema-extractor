@@ -1,11 +1,16 @@
 import json
+import os
 from typing import List, Type
 
 from agno.agent import Agent
-from agno.models.openai import OpenAIChat
+from agno.models.google import Gemini
 from config import ModelConfig
+from dotenv import load_dotenv
 from models.content_extraction import PageContentExtraction
 from pydantic import BaseModel
+
+load_dotenv()
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 
 
 def create_synthesis_agent(
@@ -40,9 +45,9 @@ def create_synthesis_agent(
     """
 
     agent = Agent(
-        model=OpenAIChat(
+        model=Gemini(
             id=ModelConfig.SYNTHESIS_MODEL,
-            max_tokens=ModelConfig.SYNTHESIS_MAX_TOKENS,
+            api_key=GOOGLE_API_KEY,
         ),
         instructions=instructions,
         response_model=pydantic_model,

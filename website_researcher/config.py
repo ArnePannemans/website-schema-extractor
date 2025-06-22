@@ -10,6 +10,7 @@ class WorkflowConfig:
     MAX_RETRIES: Final[int] = 1
     INITIAL_RETRY_DELAY: Final[float] = 1.0
     MAX_RETRY_DELAY: Final[float] = 60.0
+    MAX_URLS: Final[int] = 5
 
 
 @dataclass(frozen=True)
@@ -18,5 +19,4 @@ class ModelConfig:
 
     DISCOVERY_MODEL: Final[str] = "gpt-4.1"
     FILTER_MODEL: Final[str] = "gpt-4.1"
-    SYNTHESIS_MODEL: Final[str] = "gpt-4.1"
-    SYNTHESIS_MAX_TOKENS: Final[int] = 32768
+    SYNTHESIS_MODEL: Final[str] = "gemini-2.5-flash"

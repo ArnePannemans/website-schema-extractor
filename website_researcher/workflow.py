@@ -203,7 +203,9 @@ class WebsiteResearchWorkflow(Workflow):
         discovered_urls = self._discover_relevant_urls(homepage_url)
 
         # Phase 2: Extract and analyze content from URLs
-        extracted_content = self._extract_content_from_urls_parallel(discovered_urls)
+        extracted_content = self._extract_content_from_urls_parallel(
+            discovered_urls[: self.workflow_config.MAX_URLS]
+        )
 
         # Phase 3: Generate final structured report
         return self._generate_final_report(extracted_content)
