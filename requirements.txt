@@ -1,0 +1,25 @@
+# AI Agent Framework
+agno==1.5.1
+
+# API Framework
+fastapi==0.115.0
+uvicorn==0.32.0
+
+# LLM Providers
+openai==1.76.0
+google-genai==1.21.1
+
+# Data Validation & Schema
+pydantic==2.11.3
+jsonschema_pydantic==0.6.0
+
+# Web Scraping & Content Extraction
+requests==2.31.0
+beautifulsoup4==4.12.0
+trafilatura==2.0.0
+tldextract==5.3.0
+lxml==5.3.0
+
+# Utilities
+python-dotenv==1.1.0
+rich==14.0.0
